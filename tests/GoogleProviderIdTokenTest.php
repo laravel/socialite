@@ -3,6 +3,7 @@
 namespace Laravel\Socialite\Tests;
 
 use GuzzleHttp\Client;
+use GuzzleHttp\Psr7\Response;
 use GuzzleHttp\RequestOptions;
 use Illuminate\Http\Request;
 use Laravel\Socialite\Two\GoogleProvider;
@@ -70,6 +71,16 @@ class GoogleProviderIdTokenTest extends TestCase
             'name' => 'Test User',
             'picture' => 'https://example.com/photo.jpg',
         ];
+
+        $httpClient
+            ->shouldReceive('get')
+            ->with('https://oauth2.googleapis.com/tokeninfo', [
+                RequestOptions::QUERY => [
+                    'access_token' => $accessToken,
+                ],
+            ])
+            ->once()
+            ->andReturn(new Response(200, [], json_encode(['aud' => 'test-client-id'])));
 
         $httpClient
             ->shouldReceive('get')

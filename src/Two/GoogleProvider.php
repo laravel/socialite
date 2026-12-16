@@ -69,6 +69,41 @@ class GoogleProvider extends AbstractProvider implements ProviderInterface
     /**
      * {@inheritdoc}
      */
+    public function userFromToken($token)
+    {
+        if (! $this->isJwtToken($token)) {
+            $this->verifyAccessTokenAudience($token);
+        }
+
+        return parent::userFromToken($token);
+    }
+
+    /**
+     * Ensure the given access token was issued to this application's client.
+     *
+     * @param  string  $token
+     * @return void
+     *
+     * @throws \Exception
+     */
+    protected function verifyAccessTokenAudience($token)
+    {
+        $response = $this->getHttpClient()->get('https://oauth2.googleapis.com/tokeninfo', [
+            RequestOptions::QUERY => [
+                'access_token' => $token,
+            ],
+        ]);
+
+        $tokenInfo = json_decode((string) $response->getBody(), true);
+
+        if (Arr::get($tokenInfo, 'aud') !== $this->clientId) {
+            throw new Exception('Invalid access token audience.');
+        }
+    }
+
+    /**
+     * {@inheritdoc}
+     */
     public function refreshToken($refreshToken)
     {
         $response = $this->getRefreshTokenResponse($refreshToken);
